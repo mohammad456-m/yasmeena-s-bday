@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Yasmeena's Birthday Duck Adventure 🦆🎂</title>
+
+<!-- Fonts: a playful rounded display face for HUD/UI, and an elegant script face for captions & the letter -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --sky-top:#8fd3ff;
+    --sky-bottom:#dff6ff;
+    --sun:#fff6c9;
+    --leaf:#3fae5c;
+    --leaf-dark:#2c8a46;
+    --petal-pink:#ff8fc7;
+    --petal-purple:#b58cff;
+    --cream:#fff8ec;
+    --ink:#3a2b1a;
+    --gold:#ffcf5c;
+    --heart-red:#ff5577;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    overflow:hidden; overscroll-behavior:none;
+    font-family:'Quicksand', sans-serif;
+    background:#bfe8ff;
+    touch-action:none;
+  }
+
+  #gameCanvas{ position:fixed; inset:0; display:block; width:100%; height:100%; }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:fixed; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:14px 16px; pointer-events:none; z-index:20;
+  }
+  .hud-pill{
+    background:rgba(255,255,255,0.82);
+    border:2px solid rgba(255,255,255,0.9);
+    border-radius:999px;
+    padding:8px 18px;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    color:var(--ink);
+    box-shadow:0 4px 14px rgba(50,30,10,0.15);
+    font-size:clamp(13px,3.6vw,18px);
+    display:flex; align-items:center; gap:8px;
+    backdrop-filter: blur(4px);
+  }
+  #levelTitle{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%);
+    font-family:'Baloo 2', sans-serif; font-weight:800;
+    font-size:clamp(14px,4vw,20px);
+    color:#fff; text-shadow:0 2px 8px rgba(0,0,0,0.35), 0 0 2px rgba(0,0,0,.4);
+    background:rgba(60,150,90,0.55);
+    padding:8px 20px; border-radius:999px;
+    z-index:21; pointer-events:none;
+    transition:opacity .5s ease;
+  }
+
+  /* ---------- Toasts ---------- */
+  #toastWrap{
+    position:fixed; top:70px; left:50%; transform:translateX(-50%);
+    z-index:22; pointer-events:none; display:flex; flex-direction:column; gap:8px; align-items:center;
+  }
+  .toast{
+    background:rgba(255,255,255,0.95); color:var(--ink);
+    font-family:'Baloo 2',sans-serif; font-weight:700;
+    padding:10px 22px; border-radius:16px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.2);
+    font-size:clamp(13px,3.8vw,17px);
+    animation:toastIn .35s ease, toastOut .4s ease 1.8s forwards;
+    text-align:center;
+  }
+  @keyframes toastIn{ from{opacity:0; transform:translateY(-12px) scale(.9);} to{opacity:1; transform:translateY(0) scale(1);} }
+  @keyframes toastOut{ to{opacity:0; transform:translateY(-10px) scale(.95);} }
+
+  #ouchFlash{
+    position:fixed; inset:0; background:rgba(255,70,70,0.35);
+    pointer-events:none; opacity:0; z-index:19;
+    transition:opacity .15s ease;
+  }
+  #ouchFlash.show{ opacity:1; transition:opacity .05s ease; }
+
+  /* ---------- Start screen ---------- */
+  #startScreen{
+    position:fixed; inset:0; z-index:50;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(255,255,255,0.35), transparent 60%),
+      linear-gradient(180deg,var(--sky-top),var(--sky-bottom) 70%, #bff0c4);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px;
+  }
+  #startScreen h1{
+    font-family:'Baloo 2',sans-serif; font-weight:800;
+    font-size:clamp(26px,7vw,46px);
+    color:#2c6e3f; margin:0 0 6px 0;
+    text-shadow:0 3px 0 rgba(255,255,255,0.6);
+  }
+  #startScreen p.sub{
+    font-family:'Playfair Display','Quicksand',serif; font-style:italic; font-weight:600;
+    font-size:clamp(20px,5.6vw,28px);
+    color:#e2569a; margin:0 0 22px 0;
+  }
+  .controlCard{
+    background:rgba(255,255,255,0.85);
+    border-radius:20px; padding:14px 20px; margin-bottom:10px;
+    max-width:420px; width:100%;
+    font-size:clamp(12.5px,3.4vw,15px); color:var(--ink);
+    box-shadow:0 6px 16px rgba(0,0,0,0.12);
+    text-align:left;
+  }
+  .controlCard b{ color:#2c8a46; }
+  #startBtn{
+    margin-top:16px;
+    font-family:'Baloo 2',sans-serif; font-weight:800;
+    font-size:clamp(16px,4.6vw,22px);
+    color:#fff; background:linear-gradient(180deg,#ffb84d,#ff8f3d);
+    border:none; border-radius:999px;
+    padding:14px 40px;
+    box-shadow:0 6px 0 #d96b1c, 0 10px 20px rgba(0,0,0,0.2);
+    cursor:pointer; letter-spacing:.5px;
+    transition:transform .1s ease;
+  }
+  #startBtn:active{ transform:translateY(4px); box-shadow:0 2px 0 #d96b1c, 0 4px 10px rgba(0,0,0,0.2); }
+
+  /* ---------- Mobile controls ---------- */
+  #mobileControls{ position:fixed; inset:0; z-index:18; pointer-events:none; display:none; }
+  #mobileControls.active{ display:block; }
+
+  #dpad{
+    position:fixed; left:20px; bottom:22px;
+    width:168px; height:168px; pointer-events:auto;
+    display:grid;
+    grid-template-columns:56px 56px 56px;
+    grid-template-rows:56px 56px 56px;
+    gap:0;
+  }
+  .dpadBtn{
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.55);
+    border:2.5px solid rgba(255,255,255,0.85);
+    color:#3a2b1a;
+    font-size:24px;
+    user-select:none;
+    box-shadow:0 4px 10px rgba(0,0,0,0.15);
+  }
+  .dpadBtn:active{ background:rgba(255,207,92,0.85); }
+  #btnUp{ grid-column:2; grid-row:1; border-radius:14px 14px 4px 4px; }
+  #btnLeft{ grid-column:1; grid-row:2; border-radius:14px 4px 4px 14px; }
+  #btnRight{ grid-column:3; grid-row:2; border-radius:4px 14px 14px 4px; }
+  #btnDown{ grid-column:2; grid-row:3; border-radius:4px 4px 14px 14px; }
+
+  #interactBtn{
+    position:fixed; right:28px; bottom:34px;
+    width:88px; height:88px; border-radius:50%; pointer-events:auto;
+    background:radial-gradient(circle at 35% 30%, #ffe0ea, #ff8fb3 65%, #ff5577);
+    border:3px solid #fff;
+    box-shadow:0 6px 14px rgba(0,0,0,0.25);
+    display:flex; align-items:center; justify-content:center;
+    font-size:34px; color:#fff; user-select:none;
+  }
+  #interactBtn:active{ transform:scale(0.92); }
+  #interactHint{
+    position:fixed; right:34px; bottom:128px; pointer-events:none;
+    font-family:'Baloo 2',sans-serif; font-weight:700; color:#fff;
+    font-size:12px; text-shadow:0 2px 4px rgba(0,0,0,0.4);
+    text-align:center; width:80px;
+  }
+
+  /* ---------- Big Reveal overlay ---------- */
+  #revealOverlay{
+    position:fixed; inset:0; z-index:60;
+    background:linear-gradient(160deg,#2a1a3a,#4a2a55 45%, #7a3d5e 100%);
+    display:none; flex-direction:column; align-items:center;
+    overflow:hidden;
+  }
+  #revealOverlay.show{ display:flex; }
+
+  #revealOverlay .stars{
+    position:absolute; inset:0; pointer-events:none;
+    background-image:radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.9), transparent),
+                      radial-gradient(1.5px 1.5px at 70% 20%, rgba(255,255,255,.7), transparent),
+                      radial-gradient(2px 2px at 40% 70%, rgba(255,255,255,.8), transparent),
+                      radial-gradient(1.5px 1.5px at 85% 60%, rgba(255,255,255,.6), transparent),
+                      radial-gradient(1.5px 1.5px at 60% 85%, rgba(255,255,255,.7), transparent),
+                      radial-gradient(2px 2px at 10% 80%, rgba(255,255,255,.6), transparent);
+    opacity:.8;
+  }
+
+  #albumHeading{
+    font-family:'Baloo 2',sans-serif; font-weight:800; color:#fff;
+    font-size:clamp(20px,5vw,30px); text-align:center;
+    margin:26px 0 4px 0; text-shadow:0 2px 10px rgba(0,0,0,0.4);
+    z-index:2;
+  }
+  #albumSub{
+    font-family:'Playfair Display','Quicksand',serif; font-style:italic; font-weight:600;
+    color:#ffe3ef; font-size:clamp(17px,4.2vw,22px);
+    margin-bottom:10px; z-index:2; letter-spacing:.2px;
+  }
+
+  #albumTrack{
+    display:flex; flex-direction:column; overflow-y:auto; overflow-x:hidden;
+    scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    width:100%; flex:1; z-index:2;
+    padding:0;
+    min-height:0;
+  }
+  #albumTrack::-webkit-scrollbar{ width:6px; }
+  #albumTrack::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.4); border-radius:4px; }
+
+  .photoSlide{
+    flex:0 0 100%; height:100%; width:100%; scroll-snap-align:center; scroll-snap-stop:always;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:10px 18px;
+    overflow:hidden;
+  }
+  .photoFrame{
+    background:#fff; padding:14px 14px 18px 14px; border-radius:12px;
+    box-shadow:0 14px 34px rgba(0,0,0,0.45);
+    max-width:min(90vw,460px);
+    width:100%;
+    transform:rotate(var(--tilt,0deg));
+    flex:0 1 auto;
+    min-height:0;
+    display:flex;
+  }
+  .photoFrame img{
+    display:block; width:100%; height:auto; object-fit:cover; border-radius:6px;
+    background:#eee;
+    aspect-ratio:4/5;
+    max-height:50vh;
+    max-height:50dvh;
+    margin:auto;
+  }
+  .photoCaption{
+    font-family:'Playfair Display','Quicksand',serif; font-style:italic; font-weight:700;
+    font-size:clamp(18px,4.4vw,29px);
+    color:#fff; text-align:center; margin-top:14px;
+    text-shadow:0 2px 10px rgba(0,0,0,0.5);
+    max-width:85vw; line-height:1.35;
+    flex-shrink:0;
+  }
+
+  #albumDots{ display:flex; gap:8px; margin-bottom:6px; z-index:2; flex-shrink:0; }
+  #albumDots span{ width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.35); transition:background .3s; }
+  #albumDots span.active{ background:#fff; }
+
+  #scrollHintRow{ z-index:2; color:rgba(255,255,255,0.75); font-size:13px; margin-bottom:6px; font-family:'Quicksand'; flex-shrink:0; }
+
+  /* Envelope - now its own slide at the end of the album track */
+  .envelopeSlide{ flex-direction:column; }
+  #envelopeWrap{
+    z-index:2; display:flex; flex-direction:column; align-items:center;
+  }
+  #envelopePrompt{
+    font-family:'Baloo 2',sans-serif; color:#fff; font-weight:700;
+    font-size:clamp(15px,3.8vw,18px); margin-bottom:22px; text-align:center;
+    text-shadow:0 2px 6px rgba(0,0,0,0.4);
+    animation:bob 1.6s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-6px);} }
+
+  #envelope{
+    width:170px; height:120px; position:relative; cursor:pointer;
+    filter:drop-shadow(0 10px 18px rgba(0,0,0,0.45));
+  }
+  #envelope .body{
+    position:absolute; inset:0; background:linear-gradient(180deg,#fff2e0,#ffe3c4);
+    border-radius:6px; overflow:hidden; z-index:1;
+  }
+  #envelope .letterPeek{
+    position:absolute; left:9%; right:9%; bottom:8%; height:80%;
+    background:#fffdf6; border-radius:4px 4px 0 0;
+    opacity:0; transform:translateY(18%);
+    transition:opacity .4s ease .35s, transform .55s cubic-bezier(.2,.8,.3,1.1) .35s;
+    box-shadow:0 -2px 6px rgba(0,0,0,0.1);
+    z-index:2;
+  }
+  #envelope.open .letterPeek{ opacity:1; transform:translateY(-32%); }
+  #envelope .flap{
+    position:absolute; top:0; left:0; width:100%; height:56%;
+    background:linear-gradient(160deg,#ffd8a8,#ffbf7d);
+    clip-path:polygon(0 0,100% 0,50% 100%);
+    transform-origin:top center; transition:transform .7s cubic-bezier(.6,-0.2,.3,1.4);
+    z-index:3;
+  }
+  #envelope.open .flap{ transform:rotateX(160deg); }
+  #envelope .heartSeal{
+    position:absolute; left:50%; top:34%; transform:translate(-50%,-50%);
+    font-size:28px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));
+    transition:opacity .3s ease; z-index:4;
+  }
+  #envelope.open .heartSeal{ opacity:0; }
+
+  /* Letter panel */
+  #letterPanel{
+    position:fixed; inset:0; z-index:70; display:none;
+    align-items:center; justify-content:center;
+    background:rgba(20,10,25,0.72); backdrop-filter:blur(4px);
+    padding:20px;
+  }
+  #letterPanel.show{ display:flex; animation:fadeIn .5s ease; }
+  @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+
+  #letterPaper{
+    background:linear-gradient(180deg,#fffdf6,#fff6e6);
+    max-width:520px; width:100%; max-height:82vh; overflow-y:auto;
+    touch-action:pan-y;
+    border-radius:8px; padding:36px 30px 30px 30px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    position:relative;
+    animation:paperIn .6s cubic-bezier(.2,.9,.3,1.2);
+    border:1px solid #f1e2c0;
+  }
+  @keyframes paperIn{ from{opacity:0; transform:translateY(30px) scale(.94);} to{opacity:1; transform:translateY(0) scale(1);} }
+  #letterPaper::before{
+    content:"🎂"; position:absolute; top:-22px; left:50%; transform:translateX(-50%);
+    font-size:34px;
+  }
+  #letterPaper h2{
+    font-family:'Playfair Display','Quicksand',serif; font-style:italic; font-weight:700;
+    font-size:clamp(26px,5.6vw,34px);
+    color:#e2569a; text-align:center; margin:6px 0 18px 0;
+  }
+  #letterBody{
+    font-family:'Quicksand', sans-serif; font-weight:500; font-size:clamp(15.5px,3.8vw,18px);
+    line-height:1.85; color:#3a2b1a; white-space:pre-line;
+  }
+  #letterSignature{
+    font-family:'Playfair Display','Quicksand',serif; font-style:italic; font-weight:700;
+    font-size:clamp(22px,5vw,27px);
+    color:#e2569a; text-align:right; margin-top:20px;
+  }
+  #closeLetterBtn{
+    display:block; margin:22px auto 0 auto;
+    font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px;
+    background:#ffb84d; color:#fff; border:none; border-radius:999px;
+    padding:10px 26px; cursor:pointer; box-shadow:0 4px 0 #d96b1c;
+  }
+  #closeLetterBtn:active{ transform:translateY(3px); box-shadow:none; }
+
+  #closeReveal{
+    position:fixed; top:16px; right:18px; z-index:75;
+    background:rgba(255,255,255,0.18); color:#fff; border:1.5px solid rgba(255,255,255,0.5);
+    border-radius:50%; width:38px; height:38px; font-size:18px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+
+  /* Hide scrollbars nicely on desktop for album */
+  /* (vertical scroller sizes itself naturally - no per-breakpoint padding needed) */
+
+  #compass{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    font-family:'Baloo 2',sans-serif; color:#fff; font-size:12px;
+    background:rgba(0,0,0,0.25); padding:4px 12px; border-radius:10px;
+    z-index:19; display:none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- ============ HUD ============ -->
+<div id="levelTitle">🌼 Level 1 — Collect the Glowing Flowers</div>
+<div id="hud">
+  <div class="hud-pill" id="counterPill">🌸 Flowers: <span id="counterVal">0/5</span></div>
+  <div class="hud-pill" id="heartsPill" style="display:none;">🦆 Find the Heart!</div>
+</div>
+<div id="toastWrap"></div>
+<div id="ouchFlash"></div>
+
+<!-- ============ Start Screen ============ -->
+<div id="startScreen">
+  <h1>🦆 Yasmeena's Birthday Adventure</h1>
+  <p class="sub">a little forest, made just for you</p>
+
+  <div class="controlCard">
+    🖥️ <b>Desktop:</b> Arrow Keys / WASD to waddle &amp; turn — <b>Enter</b> to interact<br>
+    📱 <b>Mobile:</b> Arrows (bottom-left) to move — 💗 button (bottom-right) to interact
+  </div>
+  <div class="controlCard">
+    Collect the glowing flowers 🌸, then the birthday gifts 🎁 — then find something very special waiting in the middle of the forest… 💛
+  </div>
+
+  <button id="startBtn">Start the Adventure</button>
+</div>
+
+<!-- ============ Mobile Controls ============ -->
+<div id="mobileControls">
+  <div id="dpad">
+    <button id="btnUp" class="dpadBtn">▲</button>
+    <button id="btnLeft" class="dpadBtn">◀</button>
+    <button id="btnRight" class="dpadBtn">▶</button>
+    <button id="btnDown" class="dpadBtn">▼</button>
+  </div>
+  <div id="interactHint">walk close &amp; tap</div>
+  <div id="interactBtn">💗</div>
+</div>
+
+<!-- ============ Big Reveal Overlay ============ -->
+<div id="revealOverlay">
+  <div class="stars"></div>
+  <div id="closeReveal" title="close">✕</div>
+  <div id="albumHeading">Happy Birthday, Yasmeena 💫</div>
+  <div id="albumSub">a few moments, just for you...</div>
+
+  <div id="albumTrack">
+    <!-- ============================================================ -->
+    <!-- PHOTO 1 — replace the src below with your own image file    -->
+    <!-- e.g. src="image1.jpg" (place image1.jpg next to this HTML)  -->
+    <!-- ============================================================ -->
+    <div class="photoSlide">
+      <div class="photoFrame" style="--tilt:-3deg;">
+        <img src="https://i.ibb.co/k2yJ1w7B/Whats-App-Image-2026-08-27-at-12-53-06-PM.jpg" alt="Photo 1">
+      </div>
+      <div class="photoCaption">To the warmest laugh</div>
+    </div>
+
+    <!-- PHOTO 2 — replace src with image2.jpg -->
+    <div class="photoSlide">
+      <div class="photoFrame" style="--tilt:2deg;">
+        <img src="https://i.ibb.co/B2G09dzX/Whats-App-Image-2026-08-27-at-8-04-09-PM.jpg" alt="Photo 2">
+      </div>
+      <div class="photoCaption">To the most lovely person</div>
+    </div>
+
+    <!-- PHOTO 3 — replace src with image3.jpg -->
+    <div class="photoSlide">
+      <div class="photoFrame" style="--tilt:-2deg;">
+        <img src=https://i.ibb.co/gBT5rQK/Whats-App-Image3-2026-08-27-at-8-08-08-PM.jpg" alt="Photo 3">
+      </div>
+      <div class="photoCaption">To the safe place</div>
+    </div>
+
+    <!-- PHOTO 4 — replace src with image4.jpg -->
+    <div class="photoSlide">
+      <div class="photoFrame" style="--tilt:3deg;">
+        <img src="https://i.ibb.co/PZhYCGsx/Whats-App-Image-4-2026-08-27-at-12-53-07-PM-1.jpg" alt="Photo 4">
+      </div>
+      <div class="photoCaption">Yasmeena, every day luckier to know you</div>
+    </div>
+
+    <!-- ENVELOPE — its own page at the end of the album, reached by the -->
+    <!-- same swipe/scroll gesture used to move between photos.          -->
+    <div class="photoSlide envelopeSlide">
+      <div id="envelopeWrap">
+        <div id="envelopePrompt">a little letter for you...</div>
+        <div id="envelope">
+          <div class="body"></div>
+          <div class="letterPeek"></div>
+          <div class="flap"></div>
+          <div class="heartSeal">❤️</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="albumDots">
+    <span class="active"></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div id="scrollHintRow">↓ scroll down to see the next one ↓</div>
+</div>
+
+<!-- ============ Letter Panel ============ -->
+<div id="letterPanel">
+  <div id="letterPaper">
+    <h2>Dear Yasmeena,</h2>
+    <div id="letterBody">Happy birthday to the person who makes ordinary days feel like something worth remembering. I hope today wraps you up the way you wrap everyone around you in warmth without even trying.
+
+I built you this little forest because you deserve a whole world made just to make you smile, even a small pixelated one with a waddling duck in it. Every flower in it is for a reason you've given someone to be happy. Every gift is for a moment you didn't have to be kind, but were anyway.
+
+I hope this next year hands you everything you deserve — soft mornings, easy laughter, people who see you clearly, and a hundred small reminders that you are loved exactly as you are.
+
+Thank you for being exactly who you are. Happy birthday.</div>
+    <div id="letterSignature">With all love, Mohammad ❤️</div>
+    <button id="closeLetterBtn">Close</button>
+  </div>
+</div>
+
+<!-- Three.js r128 (classic build, broad mobile compatibility) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+/* =========================================================================
+   YASMEENA'S BIRTHDAY DUCK ADVENTURE
+   A single-file Three.js 3D game.
+   ------------------------------------------------------------------------
+   TO ADD YOUR OWN PHOTOS: scroll up to the #albumTrack section in the HTML
+   above and replace each placehold.co URL with your own image path
+   (e.g. "image1.jpg", "image2.jpg" ...). Keep photos roughly portrait
+   shaped (4:5) for the best fit.
+   ========================================================================= */
+
+(function(){
+"use strict";
+
+/* ---------------------------------------------------------------------
+   BASIC SETUP
+--------------------------------------------------------------------- */
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbfe8ff);
+scene.fog = new THREE.FogExp2(0xbfe8ff, 0.016);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth/window.innerHeight, 0.1, 500);
+camera.position.set(0, 6, 10);
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------------------------------------------------------------------
+   LIGHTING
+--------------------------------------------------------------------- */
+const hemi = new THREE.HemisphereLight(0xfff6d8, 0x4c8a4f, 0.95);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff2c4, 1.05);
+sun.position.set(30, 45, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(512,512);
+sun.shadow.camera.left = -45; sun.shadow.camera.right = 45;
+sun.shadow.camera.top = 45; sun.shadow.camera.bottom = -45;
+sun.shadow.camera.far = 140;
+scene.add(sun);
+
+const fillLight = new THREE.DirectionalLight(0xcfe8ff, 0.3);
+fillLight.position.set(-20, 20, -20);
+scene.add(fillLight);
+
+/* ---------------------------------------------------------------------
+   HELPERS
+--------------------------------------------------------------------- */
+function rand(a,b){ return a + Math.random()*(b-a); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function lerpAngle(a,b,t){
+  let diff = ((b - a + Math.PI) % (Math.PI*2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI*2;
+  return a + diff*t;
+}
+function dist2D(a,b){ const dx=a.x-b.x, dz=a.z-b.z; return Math.sqrt(dx*dx+dz*dz); }
+
+/* ---------------------------------------------------------------------
+   GROUND
+--------------------------------------------------------------------- */
+const WORLD_RADIUS = 46;
+
+const groundGeo = new THREE.CircleGeometry(WORLD_RADIUS+6, 36);
+const groundMat = new THREE.MeshStandardMaterial({ color:0x5cc26b, roughness:1 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// A soft darker ring path leading toward the center for visual guidance
+const pathGeo = new THREE.RingGeometry(0.1, WORLD_RADIUS*0.86, 48);
+const pathMat = new THREE.MeshStandardMaterial({ color:0x6fcf7d, roughness:1, transparent:true, opacity:0.35 });
+const pathRing = new THREE.Mesh(pathGeo, pathMat);
+pathRing.rotation.x = -Math.PI/2;
+pathRing.position.y = 0.01;
+scene.add(pathRing);
+
+// Grass tufts (instanced for performance)
+const tuftGeo = new THREE.ConeGeometry(0.12, 0.5, 4);
+const tuftMat = new THREE.MeshStandardMaterial({ color:0x49b25b, roughness:1 });
+const tuftCount = 130;
+const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
+const dummy = new THREE.Object3D();
+for(let i=0;i<tuftCount;i++){
+  const a = rand(0,Math.PI*2), r = rand(3,WORLD_RADIUS);
+  dummy.position.set(Math.cos(a)*r, 0.22, Math.sin(a)*r);
+  dummy.rotation.y = rand(0,Math.PI*2);
+  const s = rand(0.7,1.4);
+  dummy.scale.set(s,s*rand(0.8,1.3),s);
+  dummy.updateMatrix();
+  tufts.setMatrixAt(i, dummy.matrix);
+}
+tufts.instanceMatrix.needsUpdate = true;
+scene.add(tufts);
+
+/* ---------------------------------------------------------------------
+   DECORATIVE FLOWERS (non-collectible, just for vibrancy)
+--------------------------------------------------------------------- */
+// Paired {petal, center} palettes so each bloom reads as a clean, pretty flower
+const decoPalettes = [
+  {petal:0xff5f9e, petalTip:0xffb3d4, center:0xffd23f},
+  {petal:0xff9d3d, petalTip:0xffd9a0, center:0xffef8a},
+  {petal:0xb07bff, petalTip:0xe0ccff, center:0xffe08a},
+  {petal:0xffffff, petalTip:0xffe6f2, center:0xffb84d},
+  {petal:0x6fc3ff, petalTip:0xd6f0ff, center:0xffe08a},
+  {petal:0xff4d6d, petalTip:0xffc2cf, center:0xffd23f},
+];
+function makeDecoFlower(){
+  const g = new THREE.Group();
+  const stemGeo = new THREE.CylinderGeometry(0.035,0.045,0.55,5);
+  const stemMat = new THREE.MeshStandardMaterial({ color:0x3f9e50, roughness:0.8 });
+  const stem = new THREE.Mesh(stemGeo, stemMat);
+  stem.position.y = 0.275;
+  g.add(stem);
+
+  const palette = decoPalettes[Math.floor(rand(0,decoPalettes.length))];
+  const petalMat = new THREE.MeshStandardMaterial({ color:palette.petal, roughness:0.35, emissive:palette.petal, emissiveIntensity:0.08 });
+
+  const petalCount = 6;
+  const bloomY = 0.56;
+  for(let i=0;i<petalCount;i++){
+    const ang = (i/petalCount)*Math.PI*2;
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.15,7,6), petalMat);
+    petal.scale.set(0.85,0.4,1.7);
+    petal.position.set(Math.cos(ang)*0.19, bloomY + 0.02, Math.sin(ang)*0.19);
+    petal.rotation.y = -ang;
+    petal.rotation.x = -0.35;
+    g.add(petal);
+  }
+
+  const center = new THREE.Mesh(new THREE.SphereGeometry(0.11,8,6), new THREE.MeshStandardMaterial({color:palette.center, roughness:0.5, emissive:palette.center, emissiveIntensity:0.25}));
+  center.position.y = bloomY + 0.03;
+  center.scale.set(1,0.75,1);
+  g.add(center);
+
+  g.castShadow = false;
+  return g;
+}
+const decoGroup = new THREE.Group();
+for(let i=0;i<32;i++){
+  const a = rand(0,Math.PI*2), r = rand(4,WORLD_RADIUS-2);
+  const f = makeDecoFlower();
+  f.position.set(Math.cos(a)*r, 0, Math.sin(a)*r);
+  f.rotation.y = rand(0,Math.PI*2);
+  const s = rand(1.0,1.6);
+  f.scale.set(s,s,s);
+  decoGroup.add(f);
+}
+scene.add(decoGroup);
+
+/* ---------------------------------------------------------------------
+   TREES
+--------------------------------------------------------------------- */
+function makeTree(){
+  const g = new THREE.Group();
+  const trunkH = rand(2.2,3.4);
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28,0.4,trunkH,7),
+    new THREE.MeshStandardMaterial({ color:0x8a5a34, roughness:1 })
+  );
+  trunk.position.y = trunkH/2;
+  trunk.castShadow = true;
+  g.add(trunk);
+
+  const leafColors = [0x3fae5c, 0x53c46a, 0x2c8a46];
+  const leafMat = new THREE.MeshStandardMaterial({ color:leafColors[Math.floor(rand(0,3))], roughness:1 });
+  const blobCount = 3;
+  for(let i=0;i<blobCount;i++){
+    const r = rand(0.9,1.35);
+    const blob = new THREE.Mesh(new THREE.SphereGeometry(r,8,7), leafMat);
+    blob.position.set(rand(-0.5,0.5), trunkH + rand(0.3,0.9), rand(-0.5,0.5));
+    blob.castShadow = true;
+    g.add(blob);
+  }
+  g.userData.trunkHeight = trunkH;
+  return g;
+}
+const treeGroup = new THREE.Group();
+for(let i=0;i<18;i++){
+  const a = rand(0,Math.PI*2), r = rand(10,WORLD_RADIUS-1);
+  const t = makeTree();
+  const pos = new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r);
+  t.position.copy(pos);
+  const s = rand(0.85,1.3);
+  t.scale.set(s,s,s);
+  treeGroup.add(t);
+}
+scene.add(treeGroup);
+
+/* ---------------------------------------------------------------------
+   ROCKS (decoration)
+--------------------------------------------------------------------- */
+const rockGroup = new THREE.Group();
+for(let i=0;i<10;i++){
+  const a = rand(0,Math.PI*2), r = rand(6,WORLD_RADIUS-3);
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(rand(0.35,0.7),0),
+    new THREE.MeshStandardMaterial({ color:0x9c9c8c, roughness:1, flatShading:true })
+  );
+  rock.position.set(Math.cos(a)*r, 0.3, Math.sin(a)*r);
+  rock.rotation.set(rand(0,3),rand(0,3),rand(0,3));
+  rock.castShadow = true;
+  rockGroup.add(rock);
+}
+scene.add(rockGroup);
+
+/* ---------------------------------------------------------------------
+   THE DUCK 🦆  (local +Z is "forward")
+--------------------------------------------------------------------- */
+function makeDuck(){
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color:0xffe45c, roughness:0.6 });
+  const billMat = new THREE.MeshStandardMaterial({ color:0xff9d3d, roughness:0.5 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color:0x2b2b2b, roughness:0.3 });
+  const wingMat = new THREE.MeshStandardMaterial({ color:0xffd23f, roughness:0.6 });
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.62,16,14), bodyMat);
+  body.scale.set(1,0.92,1.25);
+  body.position.y = 0.62;
+  body.castShadow = true;
+  g.add(body);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4,16,14), bodyMat);
+  head.position.set(0, 1.18, 0.42);
+  head.castShadow = true;
+  g.add(head);
+
+  const bill = new THREE.Mesh(new THREE.ConeGeometry(0.19,0.42,10), billMat);
+  bill.rotation.x = Math.PI/2;
+  bill.position.set(0, 1.13, 0.86);
+  g.add(bill);
+
+  const eyeGeo = new THREE.SphereGeometry(0.055,8,8);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.17,1.28,0.7);
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.17,1.28,0.7);
+  g.add(eyeL); g.add(eyeR);
+
+  const wingGeo = new THREE.SphereGeometry(0.32,10,8);
+  const wingL = new THREE.Mesh(wingGeo, wingMat);
+  wingL.scale.set(0.5,0.9,1.1);
+  wingL.position.set(-0.58,0.62,-0.05);
+  const wingR = wingL.clone();
+  wingR.position.x = 0.58;
+  g.add(wingL); g.add(wingR);
+  g.userData.wingL = wingL; g.userData.wingR = wingR;
+
+  // little cheek blush for cuteness
+  const blushMat = new THREE.MeshStandardMaterial({ color:0xffb3c6, transparent:true, opacity:0.85 });
+  const blushGeo = new THREE.CircleGeometry(0.08,10);
+  const blushL = new THREE.Mesh(blushGeo, blushMat); blushL.position.set(-0.3,1.12,0.78); blushL.rotation.y = -0.5;
+  const blushR = new THREE.Mesh(blushGeo, blushMat); blushR.position.set(0.3,1.12,0.78); blushR.rotation.y = 0.5;
+  g.add(blushL); g.add(blushR);
+
+  // feet (small, mostly hidden - just for cuteness when viewed from side)
+  const footMat = new THREE.MeshStandardMaterial({color:0xff9d3d});
+  const footGeo = new THREE.BoxGeometry(0.18,0.05,0.26);
+  const footL = new THREE.Mesh(footGeo, footMat); footL.position.set(-0.22,0.08,0.05);
+  const footR = new THREE.Mesh(footGeo, footMat); footR.position.set(0.22,0.08,0.05);
+  g.add(footL); g.add(footR);
+  g.userData.footL = footL; g.userData.footR = footR;
+
+  g.castShadow = true;
+  return g;
+}
+const duck = makeDuck();
+const SPAWN_POINT = new THREE.Vector3(0, 0, 16);
+duck.position.copy(SPAWN_POINT);
+scene.add(duck);
+
+/* ---------------------------------------------------------------------
+   COLLECTIBLES: glowing flowers (Level 1)
+--------------------------------------------------------------------- */
+function makeGlowFlower(){
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05,0.06,0.72,6),
+    new THREE.MeshStandardMaterial({ color:0x2f9e46 })
+  );
+  stem.position.y = 0.36;
+  g.add(stem);
+
+  const bloomY = 0.8;
+  const coreMat = new THREE.MeshStandardMaterial({
+    color:0xbdfff0, emissive:0x39e0ff, emissiveIntensity:1.8, roughness:0.25
+  });
+  const petalMat = new THREE.MeshStandardMaterial({
+    color:0x8ef7ff, emissive:0x2fd0ff, emissiveIntensity:1.3, roughness:0.3
+  });
+  const petalTipMat = new THREE.MeshStandardMaterial({
+    color:0xe8fffb, emissive:0x7ff5ff, emissiveIntensity:1.0, roughness:0.25
+  });
+
+  const petalCount = 8;
+  for(let i=0;i<petalCount;i++){
+    const ang = (i/petalCount)*Math.PI*2;
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.19,10,8), petalMat);
+    petal.scale.set(0.85,0.4,1.9);
+    petal.position.set(Math.cos(ang)*0.22, bloomY, Math.sin(ang)*0.22);
+    petal.rotation.y = -ang;
+    petal.rotation.x = -0.3;
+    g.add(petal);
+
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6), petalTipMat);
+    tip.scale.set(0.8,0.35,0.9);
+    tip.position.set(Math.cos(ang)*0.36, bloomY + 0.05, Math.sin(ang)*0.36);
+    tip.rotation.y = -ang;
+    tip.rotation.x = -0.3;
+    g.add(tip);
+  }
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17,1), coreMat);
+  core.position.y = bloomY + 0.02;
+  g.add(core);
+
+  // Point light placed at the heart of the bloom so light radiates
+  // outward in every direction (not just downward onto the ground)
+  const glowLight = new THREE.PointLight(0x66e6ff, 2.2, 7);
+  glowLight.position.y = bloomY;
+  g.add(glowLight);
+
+  // A soft additive glow halo that fully envelops the bloom, making the
+  // flower easy to spot from a distance and read as "lit up all around"
+  const haloMat = new THREE.MeshBasicMaterial({
+    color:0x8ef7ff, transparent:true, opacity:0.32,
+    blending:THREE.AdditiveBlending, depthWrite:false
+  });
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62,12,10), haloMat);
+  halo.position.y = bloomY;
+  g.add(halo);
+  g.userData.halo = halo;
+
+  g.userData.baseY = 0;
+  g.userData.bobOffset = rand(0,Math.PI*2);
+  return g;
+}
+
+/* ---------------------------------------------------------------------
+   COLLECTIBLES: birthday gift boxes (Level 2)
+--------------------------------------------------------------------- */
+const giftPalettes = [
+  {box:0xff6f91, ribbon:0xffe066},
+  {box:0x6fb1ff, ribbon:0xffffff},
+  {box:0xffb84d, ribbon:0x7ed3ff},
+  {box:0xb08aff, ribbon:0xffe9a8},
+  {box:0x7fe08a, ribbon:0xff8fc7},
+];
+function makeGift(idx){
+  const g = new THREE.Group();
+  const palette = giftPalettes[idx % giftPalettes.length];
+  const boxMat = new THREE.MeshStandardMaterial({ color:palette.box, roughness:0.5 });
+  const ribbonMat = new THREE.MeshStandardMaterial({ color:palette.ribbon, roughness:0.4, emissive:palette.ribbon, emissiveIntensity:0.15 });
+
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.5,0.62), boxMat);
+  box.position.y = 0.5;
+  box.castShadow = true;
+  g.add(box);
+
+  const rV = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.52,0.64), ribbonMat);
+  rV.position.y = 0.5;
+  const rH = new THREE.Mesh(new THREE.BoxGeometry(0.64,0.52,0.12), ribbonMat);
+  rH.position.y = 0.5;
+  g.add(rV); g.add(rH);
+
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.14,0.72), boxMat);
+  lid.position.y = 0.82;
+  g.add(lid);
+
+  const bowGeo = new THREE.SphereGeometry(0.1,8,6);
+  const bowL = new THREE.Mesh(bowGeo, ribbonMat); bowL.position.set(-0.09,0.92,0);
+  const bowR = new THREE.Mesh(bowGeo, ribbonMat); bowR.position.set(0.09,0.92,0);
+  g.add(bowL); g.add(bowR);
+
+  const glowLight = new THREE.PointLight(palette.ribbon, 0.5, 2.2);
+  glowLight.position.y = 1.1;
+  g.add(glowLight);
+
+  g.userData.bobOffset = rand(0,Math.PI*2);
+  return g;
+}
+
+/* ---------------------------------------------------------------------
+   THE HEART (post-game goal)
+--------------------------------------------------------------------- */
+function makeHeart(){
+  const shape = new THREE.Shape();
+  const x=0, y=0;
+  shape.moveTo(x+0.25, y+0.25);
+  shape.bezierCurveTo(x+0.25, y+0.25, x+0.2, y, x, y);
+  shape.bezierCurveTo(x-0.3, y, x-0.3, y+0.35, x-0.3, y+0.35);
+  shape.bezierCurveTo(x-0.3, y+0.55, x-0.1, y+0.77, x+0.25, y+0.95);
+  shape.bezierCurveTo(x+0.6, y+0.77, x+0.8, y+0.55, x+0.8, y+0.35);
+  shape.bezierCurveTo(x+0.8, y+0.35, x+0.8, y, x+0.5, y);
+  shape.bezierCurveTo(x+0.35, y, x+0.25, y+0.25, x+0.25, y+0.25);
+
+  const geo = new THREE.ExtrudeGeometry(shape, { depth:0.22, bevelEnabled:true, bevelThickness:0.05, bevelSize:0.04, bevelSegments:3 });
+  geo.center();
+  const mat = new THREE.MeshStandardMaterial({ color:0xff5577, emissive:0xff1144, emissiveIntensity:0.7, roughness:0.35 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.set(2.6,2.6,2.6);
+  // This bezier heart path is drawn "point-up" by default (the single point
+  // ends up at the top, lobes at the bottom) - flip it vertically (rotate
+  // around Z, not Y) so the point faces down like a proper heart.
+  mesh.rotation.z = Math.PI;
+  mesh.castShadow = true;
+
+  const g = new THREE.Group();
+  g.add(mesh);
+  const light = new THREE.PointLight(0xff4d6d, 2.2, 9);
+  light.position.y = 0.4;
+  g.add(light);
+  g.userData.mesh = mesh;
+  return g;
+}
+const heart = makeHeart();
+heart.position.set(0,1.4,0);
+heart.visible = false;
+scene.add(heart);
+
+// A soft glowing pedestal ring beneath the heart for a "sacred spot" feel
+const pedestal = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.2,2.4,0.15,32),
+  new THREE.MeshStandardMaterial({ color:0xffd7e0, emissive:0xff9db3, emissiveIntensity:0.3, roughness:0.6 })
+);
+pedestal.position.y = 0.075;
+pedestal.visible = false;
+scene.add(pedestal);
+
+/* ---------------------------------------------------------------------
+   GAME STATE
+--------------------------------------------------------------------- */
+const STATE = {
+  level: 1,             // 1 = flowers, 2 = gifts, 3 = seek heart, 4 = overlay open
+  flowersCollected: 0,
+  giftsCollected: 0,
+  flowerTotal: 5,
+  giftTotal: 5,
+  duckHeading: Math.PI,  // facing back toward center initially
+  gameStarted: false,
+  overlayOpen: false,
+};
+
+const flowers = [];
+const gifts = [];
+
+function clearArray(arr){
+  arr.forEach(o => scene.remove(o.mesh || o));
+  arr.length = 0;
+}
+
+/* Positions kept away from the spawn point & trees, roughly ringed around center */
+function scatterPositions(count, rMin, rMax){
+  const pts = [];
+  for(let i=0;i<count;i++){
+    const a = (i/count)*Math.PI*2 + rand(-0.4,0.4);
+    const r = rand(rMin,rMax);
+    pts.push(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r));
+  }
+  return pts;
+}
+
+function setupLevel1(){
+  clearArray(flowers);
+  const pts = scatterPositions(STATE.flowerTotal, 8, 22);
+  pts.forEach(p=>{
+    const f = makeGlowFlower();
+    f.position.copy(p);
+    f.userData.baseY = 0;
+    scene.add(f);
+    flowers.push(f);
+  });
+  document.getElementById('levelTitle').textContent = '🌼 Level 1 — Collect the Glowing Flowers';
+  document.getElementById('counterPill').innerHTML = '🌸 Flowers: <span id="counterVal">0/5</span>';
+}
+
+function setupLevel2(){
+  clearArray(gifts);
+  const pts = scatterPositions(STATE.giftTotal, 9, 24);
+  pts.forEach((p,i)=>{
+    const g = makeGift(i);
+    g.position.copy(p);
+    scene.add(g);
+    gifts.push(g);
+  });
+  document.getElementById('levelTitle').textContent = '🎁 Level 2 — Collect the Birthday Gifts';
+  document.getElementById('counterPill').innerHTML = '🎁 Gifts: <span id="counterVal">0/5</span>';
+}
+
+function setupLevel3(){
+  heart.visible = true;
+  pedestal.visible = true;
+  document.getElementById('levelTitle').textContent = '💛 Find the Heart in the Heart of the Forest';
+  document.getElementById('heartsPill').style.display = 'flex';
+  document.getElementById('counterPill').style.display = 'none';
+}
+
+function showToast(text){
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = text;
+  wrap.appendChild(t);
+  setTimeout(()=>{ t.remove(); }, 2300);
+}
+
+function updateCounterUI(){
+  const el = document.getElementById('counterVal');
+  if(!el) return;
+  if(STATE.level===1) el.textContent = STATE.flowersCollected + '/' + STATE.flowerTotal;
+  else if(STATE.level===2) el.textContent = STATE.giftsCollected + '/' + STATE.giftTotal;
+}
+
+/* ---------------------------------------------------------------------
+   INPUT: keyboard
+--------------------------------------------------------------------- */
+const keys = { fwd:false, back:false, left:false, right:false };
+window.addEventListener('keydown', (e)=>{
+  switch(e.code){
+    case 'ArrowUp': case 'KeyW': keys.fwd = true; break;
+    case 'ArrowDown': case 'KeyS': keys.back = true; break;
+    case 'ArrowLeft': case 'KeyA': keys.left = true; break;
+    case 'ArrowRight': case 'KeyD': keys.right = true; break;
+    case 'Enter': tryInteract(); break;
+  }
+});
+window.addEventListener('keyup', (e)=>{
+  switch(e.code){
+    case 'ArrowUp': case 'KeyW': keys.fwd = false; break;
+    case 'ArrowDown': case 'KeyS': keys.back = false; break;
+    case 'ArrowLeft': case 'KeyA': keys.left = false; break;
+    case 'ArrowRight': case 'KeyD': keys.right = false; break;
+  }
+});
+
+/* ---------------------------------------------------------------------
+   INPUT: mobile D-pad + interact button
+   (drives the same `keys` object the keyboard uses, so movement logic
+   is shared between desktop and mobile)
+--------------------------------------------------------------------- */
+function isTouchDevice(){
+  return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+}
+if(isTouchDevice()){
+  document.getElementById('mobileControls').classList.add('active');
+}
+
+function bindHoldButton(el, onDown, onUp){
+  el.addEventListener('touchstart', (e)=>{ e.preventDefault(); onDown(); }, {passive:false});
+  el.addEventListener('touchend', (e)=>{ e.preventDefault(); onUp(); }, {passive:false});
+  el.addEventListener('touchcancel', (e)=>{ e.preventDefault(); onUp(); }, {passive:false});
+  // mouse fallback for desktop testing
+  el.addEventListener('mousedown', (e)=>{ e.preventDefault(); onDown(); });
+  el.addEventListener('mouseup', (e)=>{ e.preventDefault(); onUp(); });
+  el.addEventListener('mouseleave', ()=>{ onUp(); });
+}
+bindHoldButton(document.getElementById('btnUp'),    ()=>keys.fwd=true,   ()=>keys.fwd=false);
+bindHoldButton(document.getElementById('btnDown'),  ()=>keys.back=true,  ()=>keys.back=false);
+bindHoldButton(document.getElementById('btnLeft'),  ()=>keys.left=true,  ()=>keys.left=false);
+bindHoldButton(document.getElementById('btnRight'), ()=>keys.right=true, ()=>keys.right=false);
+
+document.getElementById('interactBtn').addEventListener('touchstart', (e)=>{ e.preventDefault(); tryInteract(); }, {passive:false});
+document.getElementById('interactBtn').addEventListener('click', ()=> tryInteract());
+
+/* ---------------------------------------------------------------------
+   START SCREEN
+--------------------------------------------------------------------- */
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  document.getElementById('startScreen').style.display = 'none';
+  STATE.gameStarted = true;
+  setupLevel1();
+  showToast('🌸 Find all 5 glowing flowers!');
+});
+
+/* ---------------------------------------------------------------------
+   INTERACT LOGIC
+--------------------------------------------------------------------- */
+function tryInteract(){
+  if(!STATE.gameStarted || STATE.overlayOpen) return;
+  if(STATE.level === 3){
+    const d = dist2D(duck.position, heart.position);
+    if(d < 2.6){
+      openReveal();
+    } else {
+      showToast('Walk closer to the heart 💛');
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------
+   MOVEMENT & CAMERA
+--------------------------------------------------------------------- */
+const clock = new THREE.Clock();
+const MOVE_SPEED = 6.2;
+const TURN_SPEED = 2.6;
+let bobTime = 0;
+
+const cameraOffsetTarget = new THREE.Vector3();
+const cameraLookTarget = new THREE.Vector3();
+
+function updateDuck(dt){
+  let moveInput = 0;
+
+  if(keys.left) STATE.duckHeading += TURN_SPEED*dt;
+  if(keys.right) STATE.duckHeading -= TURN_SPEED*dt;
+  if(keys.fwd) moveInput = 1;
+  else if(keys.back) moveInput = -0.7;
+
+  const forward = new THREE.Vector3(Math.sin(STATE.duckHeading), 0, Math.cos(STATE.duckHeading));
+  if(Math.abs(moveInput) > 0.001){
+    duck.position.x += forward.x * moveInput * MOVE_SPEED * dt;
+    duck.position.z += forward.z * moveInput * MOVE_SPEED * dt;
+
+    // keep inside world bounds
+    const r = Math.sqrt(duck.position.x**2 + duck.position.z**2);
+    if(r > WORLD_RADIUS){
+      duck.position.x *= WORLD_RADIUS/r;
+      duck.position.z *= WORLD_RADIUS/r;
+    }
+    bobTime += dt*9;
+  } else {
+    bobTime += dt*2;
+  }
+  duck.rotation.y = STATE.duckHeading;
+
+  // cute bob + wing flap while moving
+  const bob = Math.abs(moveInput) > 0.05 ? Math.sin(bobTime)*0.06 : Math.sin(bobTime)*0.015;
+  duck.position.y = Math.max(0, bob);
+  const wingFlap = Math.abs(moveInput) > 0.05 ? Math.sin(bobTime*1.4)*0.35 : Math.sin(bobTime*0.6)*0.08;
+  duck.userData.wingL.rotation.z = 0.3 + wingFlap;
+  duck.userData.wingR.rotation.z = -0.3 - wingFlap;
+}
+
+function updateCamera(dt){
+  const forward = new THREE.Vector3(Math.sin(STATE.duckHeading), 0, Math.cos(STATE.duckHeading));
+  cameraOffsetTarget.set(
+    duck.position.x - forward.x*7.2,
+    duck.position.y + 4.4,
+    duck.position.z - forward.z*7.2
+  );
+  camera.position.lerp(cameraOffsetTarget, Math.min(1, 4.5*dt));
+
+  cameraLookTarget.set(
+    duck.position.x + forward.x*3,
+    duck.position.y + 1.1,
+    duck.position.z + forward.z*3
+  );
+  const currentLook = camera.userData.lookAt || cameraLookTarget.clone();
+  currentLook.lerp(cameraLookTarget, Math.min(1, 6*dt));
+  camera.userData.lookAt = currentLook;
+  camera.lookAt(currentLook);
+}
+
+/* ---------------------------------------------------------------------
+   COLLECTION
+--------------------------------------------------------------------- */
+function updateCollectibles(dt, t){
+  if(STATE.level === 1){
+    for(let i = flowers.length-1; i>=0; i--){
+      const f = flowers[i];
+      f.position.y = 0.15 + Math.sin(t*2 + f.userData.bobOffset)*0.08;
+      f.rotation.y += dt*0.6;
+      if(f.userData.halo){
+        const pulse = 1 + Math.sin(t*2.4 + f.userData.bobOffset)*0.12;
+        f.userData.halo.scale.set(pulse,pulse,pulse);
+      }
+      if(dist2D(duck.position, f.position) < 1.3){
+        scene.remove(f);
+        flowers.splice(i,1);
+        STATE.flowersCollected++;
+        updateCounterUI();
+        showToast('🌸 Flower collected! ('+STATE.flowersCollected+'/'+STATE.flowerTotal+')');
+        if(STATE.flowersCollected >= STATE.flowerTotal){
+          STATE.level = 2;
+          setTimeout(()=>{
+            setupLevel2();
+            showToast('🎁 Level 1 complete! Now find the gifts!');
+          }, 500);
+        }
+      }
+    }
+  } else if(STATE.level === 2){
+    for(let i = gifts.length-1; i>=0; i--){
+      const g = gifts[i];
+      g.position.y = 0.1 + Math.sin(t*1.8 + g.userData.bobOffset)*0.1;
+      g.rotation.y += dt*0.9;
+      if(dist2D(duck.position, g.position) < 1.3){
+        scene.remove(g);
+        gifts.splice(i,1);
+        STATE.giftsCollected++;
+        updateCounterUI();
+        showToast('🎁 Gift collected! ('+STATE.giftsCollected+'/'+STATE.giftTotal+')');
+        if(STATE.giftsCollected >= STATE.giftTotal){
+          STATE.level = 3;
+          setTimeout(()=>{
+            setupLevel3();
+            showToast('💛 Both levels complete! Find the heart!');
+          }, 500);
+        }
+      }
+    }
+  } else if(STATE.level === 3){
+    const mesh = heart.userData.mesh;
+    heart.position.y = 1.4 + Math.sin(t*1.4)*0.18;
+    mesh.rotation.y += dt*0.5;
+    const pulse = 2.6 + Math.sin(t*3)*0.12;
+    mesh.scale.set(pulse,pulse,pulse);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   THE BIG REVEAL
+--------------------------------------------------------------------- */
+function openReveal(){
+  STATE.overlayOpen = true;
+  document.getElementById('revealOverlay').classList.add('show');
+}
+document.getElementById('closeReveal').addEventListener('click', ()=>{
+  document.getElementById('revealOverlay').classList.remove('show');
+  document.getElementById('letterPanel').classList.remove('show');
+  STATE.overlayOpen = false;
+});
+
+// Album scroll -> update the dot indicators (envelope is simply the last slide)
+const albumTrack = document.getElementById('albumTrack');
+const dots = document.querySelectorAll('#albumDots span');
+albumTrack.addEventListener('scroll', ()=>{
+  const idx = Math.round(albumTrack.scrollTop / albumTrack.clientHeight);
+  dots.forEach((d,i)=> d.classList.toggle('active', i===idx));
+});
+
+// Envelope open -> reveal letter panel
+const envelope = document.getElementById('envelope');
+envelope.addEventListener('click', ()=>{
+  envelope.classList.add('open');
+  setTimeout(()=>{
+    document.getElementById('letterPanel').classList.add('show');
+  }, 650);
+});
+document.getElementById('closeLetterBtn').addEventListener('click', ()=>{
+  document.getElementById('letterPanel').classList.remove('show');
+});
+
+/* ---------------------------------------------------------------------
+   MAIN LOOP
+--------------------------------------------------------------------- */
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  if(STATE.gameStarted && !STATE.overlayOpen){
+    updateDuck(dt);
+    updateCamera(dt);
+    updateCollectibles(dt, t);
+  }
+
+  // ambient sway for decorative flowers for a living-world feel
+  decoGroup.children.forEach((f,i)=>{
+    f.rotation.z = Math.sin(t*1.2 + i)*0.05;
+  });
+
+  renderer.render(scene, camera);
+}
+
+// Initial camera framing before the game starts
+camera.position.set(0, 8, 24);
+camera.lookAt(0,0,0);
+
+animate();
+
+})();
+</script>
+</body>
+</html>
